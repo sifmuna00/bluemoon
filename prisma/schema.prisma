@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model TaiKhoan {
+  id           String   @id @default(cuid())
+  tenDangNhap  String   @unique @map("ten_dang_nhap")
+  matKhauBam   String   @map("mat_khau_bam")
+  hoTen        String   @map("ho_ten")
+  email        String?
+  vaiTro       String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  bienDongGhiNhan BienDongNhanKhau[] @relation("NguoiGhiNhanBienDong")
+  lanNopGhiNhan   LanNopPhi[]        @relation("NguoiGhiNhanLanNop")
+  lanNopHuy       LanNopPhi[]        @relation("NguoiHuyLanNop")
+  lanDongGop      LanDongGop[]
+
+  @@map("tai_khoan")
+}
+
+model CanHo {
+  id        String @id @default(cuid())
+  maCanHo   String @unique @map("ma_can_ho")
+  tang      Int
+  dienTich  Float  @map("dien_tich")
+  trangThai String @map("trang_thai")
+
+  hoGiaDinh HoGiaDinh[]
+
+  @@map("can_ho")
+}
+
+model HoGiaDinh {
+  id             String   @id @default(cuid())
+  canHoId        String   @map("can_ho_id")
+  tenChuHo       String   @map("ten_chu_ho")
+  ngayChuyenDen  DateTime @map("ngay_chuyen_den")
+  trangThai      String
+  canHo          CanHo    @relation(fields: [canHoId], references: [id], onDelete: Cascade)
+
+  nhanKhau       NhanKhau[]
+  phieuPhaiThu   PhieuPhaiThu[]
+  lanDongGop     LanDongGop[]
+
+  @@map("ho_gia_dinh")
+}
+
+model NhanKhau {
+  id             String   @id @default(cuid())
+  hoGiaDinhId    String   @map("ho_gia_dinh_id")
+  hoTen          String   @map("ho_ten")
+  ngaySinh       DateTime @map("ngay_sinh")
+  gioiTinh       String   @map("gioi_tinh")
+  cccd           String
+  quanHeChuHo    String   @map("quan_he_chu_ho")
+  trangThai      String
+  hoGiaDinh      HoGiaDinh @relation(fields: [hoGiaDinhId], references: [id], onDelete: Cascade)
+
+  bienDong       BienDongNhanKhau[]
+
+  @@map("nhan_khau")
+}
+
+model BienDongNhanKhau {
+  id             String   @id @default(cuid())
+  nhanKhauId     String   @map("nhan_khau_id")
+  loaiBienDong   String   @map("loai_bien_dong")
+  ngayBienDong   DateTime @map("ngay_bien_dong")
+  ghiChu         String?
+  nguoiGhiNhanId String   @map("nguoi_ghi_nhan_id")
+  nhanKhau       NhanKhau @relation(fields: [nhanKhauId], references: [id], onDelete: Cascade)
+  nguoiGhiNhan   TaiKhoan @relation("NguoiGhiNhanBienDong", fields: [nguoiGhiNhanId], references: [id])
+
+  @@map("bien_dong_nhan_khau")
+}
+
+model KyThu {
+  id        String @id @default(cuid())
+  thang     String @unique
+  tenKy     String @map("ten_ky")
+  trangThai String
+
+  mucPhi      MucPhiKyThu[]
+  phieuPhaiThu PhieuPhaiThu[]
+
+  @@map("ky_thu")
+}
+
+model KhoanThu {
+  id                 String @id @default(cuid())
+  ma                 String @unique
+  ten                String
+  loai               String
+  donGiaHienHanh     Int    @map("don_gia_hien_hanh")
+  moTa               String?
+
+  mucPhi             MucPhiKyThu[]
+
+  @@map("khoan_thu")
+}
+
+model MucPhiKyThu {
+  id              String @id @default(cuid())
+  kyThuId         String @map("ky_thu_id")
+  khoanThuId      String @map("khoan_thu_id")
+  donGiaApDung    Int    @map("don_gia_ap_dung")
+  kyThu           KyThu @relation(fields: [kyThuId], references: [id], onDelete: Cascade)
+  khoanThu        KhoanThu @relation(fields: [khoanThuId], references: [id], onDelete: Cascade)
+
+  chiTiet         ChiTietPhaiThu[]
+
+  @@unique([kyThuId, khoanThuId])
+  @@map("muc_phi_ky_thu")
+}
+
+model PhieuPhaiThu {
+  id           String @id @default(cuid())
+  hoGiaDinhId  String @map("ho_gia_dinh_id")
+  kyThuId      String @map("ky_thu_id")
+  soPhaiThu    Int    @map("so_phai_thu")
+  hoGiaDinh    HoGiaDinh @relation(fields: [hoGiaDinhId], references: [id], onDelete: Cascade)
+  kyThu        KyThu @relation(fields: [kyThuId], references: [id], onDelete: Cascade)
+
+  chiTiet      ChiTietPhaiThu[]
+  lanNopPhi    LanNopPhi[]
+
+  @@unique([hoGiaDinhId, kyThuId])
+  @@map("phieu_phai_thu")
+}
+
+model ChiTietPhaiThu {
+  id                   String @id @default(cuid())
+  phieuPhaiThuId       String @map("phieu_phai_thu_id")
+  mucPhiKyThuId        String @map("muc_phi_ky_thu_id")
+  dienTichTinhPhi      Float  @map("dien_tich_tinh_phi")
+  thanhTien            Int
+  phieuPhaiThu         PhieuPhaiThu @relation(fields: [phieuPhaiThuId], references: [id], onDelete: Cascade)
+  mucPhiKyThu          MucPhiKyThu @relation(fields: [mucPhiKyThuId], references: [id])
+
+  @@map("chi_tiet_phai_thu")
+}
+
+model LanNopPhi {
+  id               String   @id @default(cuid())
+  phieuPhaiThuId   String   @map("phieu_phai_thu_id")
+  soTien           Int
+  ngayNop          DateTime @map("ngay_nop")
+  ghiChu           String?
+  nguoiGhiNhanId   String   @map("nguoi_ghi_nhan_id")
+  thoiDiemGhiNhan  DateTime @default(now()) @map("thoi_diem_ghi_nhan")
+  tinhTrang        String
+  lyDoHuy          String?  @map("ly_do_huy")
+  nguoiHuyId       String?  @map("nguoi_huy_id")
+  thoiDiemHuy      DateTime? @map("thoi_diem_huy")
+  phieuPhaiThu     PhieuPhaiThu @relation(fields: [phieuPhaiThuId], references: [id], onDelete: Cascade)
+  nguoiGhiNhan     TaiKhoan @relation("NguoiGhiNhanLanNop", fields: [nguoiGhiNhanId], references: [id])
+  nguoiHuy         TaiKhoan? @relation("NguoiHuyLanNop", fields: [nguoiHuyId], references: [id])
+
+  @@map("lan_nop_phi")
+}
+
+model DotDongGop {
+  id           String   @id @default(cuid())
+  ten          String
+  ngayBatDau   DateTime @map("ngay_bat_dau")
+  ngayKetThuc  DateTime? @map("ngay_ket_thuc")
+  moTa         String?
+  trangThai    String
+
+  lanDongGop   LanDongGop[]
+
+  @@map("dot_dong_gop")
+}
+
+model LanDongGop {
+  id             String   @id @default(cuid())
+  dotDongGopId   String   @map("dot_dong_gop_id")
+  hoGiaDinhId    String   @map("ho_gia_dinh_id")
+  soTien         Int
+  ngayDongGop    DateTime @map("ngay_dong_gop")
+  ghiChu         String?
+  nguoiGhiNhanId String   @map("nguoi_ghi_nhan_id")
+  dotDongGop     DotDongGop @relation(fields: [dotDongGopId], references: [id], onDelete: Cascade)
+  hoGiaDinh      HoGiaDinh @relation(fields: [hoGiaDinhId], references: [id], onDelete: Cascade)
+  nguoiGhiNhan   TaiKhoan @relation(fields: [nguoiGhiNhanId], references: [id])
+
+  @@map("lan_dong_gop")
+}
